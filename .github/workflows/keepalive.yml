@@ -1,0 +1,24 @@
+name: Keep Supabase Active
+
+# نبضة يومية تمنع توقف مشروع Supabase المجاني بسبب عدم الاستخدام.
+# لإعدادها: في المستودع > Settings > Secrets and variables > Actions:
+#   - أضف Variable باسم SUPABASE_URL (قيمة Project URL)
+#   - أضف Secret باسم SUPABASE_ANON_KEY (قيمة مفتاح anon)
+# إن لم تُضبط القيمتان فتُتخطى المهمة بأمان.
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.SUPABASE_URL != '' }}
+    steps:
+      - name: Ping Supabase REST
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            "${{ vars.SUPABASE_URL }}/rest/v1/exams?select=id&limit=1" \
+            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}")
+          echo "Supabase responded with HTTP $code"

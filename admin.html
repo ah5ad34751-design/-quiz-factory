@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم المعلم — مصنع الاختبارات</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>🧑‍🏫 لوحة تحكم المعلم</h1>
+    <div class="subtitle">مصنع الاختبارات الذكي</div>
+  </header>
+
+  <div class="container">
+
+    <!-- تسجيل الدخول / إنشاء حساب -->
+    <div id="screen-auth" class="screen active center-box">
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" id="tab-login">تسجيل الدخول</button>
+          <button class="tab" id="tab-signup">إنشاء حساب (أول مرة)</button>
+        </div>
+        <label for="auth-email">البريد الإلكتروني</label>
+        <input type="email" id="auth-email" placeholder="example@email.com" style="direction:ltr; text-align:left;">
+        <label for="auth-password">كلمة المرور</label>
+        <input type="password" id="auth-password" placeholder="8 أحرف على الأقل">
+        <div id="auth-alert"></div>
+        <button class="btn btn-primary btn-block" id="btn-auth" style="margin-top:16px;">دخول</button>
+        <div class="alert alert-info" style="margin-top:16px; font-size:0.82rem;">
+          🔐 أنشئ الحساب مرة واحدة فقط، ثم احتفظ بالبريد وكلمة المرور. هذا الحساب هو مفتاح لوحة التحكم — لا تشاركه مع أحد.
+        </div>
+      </div>
+    </div>
+
+    <!-- قائمة الاختبارات -->
+    <div id="screen-dashboard" class="screen">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h2>اختباراتي</h2>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-primary btn-sm" id="btn-new-exam">＋ اختبار جديد</button>
+            <button class="btn btn-outline btn-sm" id="btn-logout">خروج</button>
+          </div>
+        </div>
+        <div id="exams-list"></div>
+      </div>
+    </div>
+
+    <!-- محرر الاختبار -->
+    <div id="screen-editor" class="screen">
+      <div class="card">
+        <h2 id="editor-title">اختبار جديد</h2>
+
+        <label for="ed-title">عنوان الاختبار *</label>
+        <input type="text" id="ed-title" placeholder="مثال: اختبار الوحدة الأولى — الرياضيات">
+
+        <div class="field-row">
+          <div>
+            <label for="ed-class">الفصل / الصف (اختياري)</label>
+            <input type="text" id="ed-class" placeholder="مثال: الصف السادس / أ">
+          </div>
+          <div>
+            <label for="ed-duration">المدة (دقيقة) *</label>
+            <input type="number" id="ed-duration" value="30" min="1">
+          </div>
+          <div>
+            <label for="ed-points">درجة كل سؤال</label>
+            <input type="number" id="ed-points" value="1" min="0.5" step="0.5">
+          </div>
+        </div>
+
+        <h3 style="margin-top:18px;">إعدادات الاختبار</h3>
+        <label style="font-weight:500;"><input type="checkbox" id="ed-onepage" checked> سؤال واحد في كل صفحة</label>
+        <label style="font-weight:500;"><input type="checkbox" id="ed-shuffle"> ترتيب الأسئلة عشوائياً لكل طالب</label>
+        <label style="font-weight:500;"><input type="checkbox" id="ed-norepeat" checked> منع تكرار المشاركة بنفس البريد الإلكتروني</label>
+        <label style="font-weight:500;"><input type="checkbox" id="ed-showcorrect"> إظهار الإجابات الصحيحة للطالب مع نتيجته</label>
+        <label for="ed-visible-at">موعد ظهور النتيجة للطلاب (اتركه فارغاً = فوراً بعد التسليم)</label>
+        <input type="datetime-local" id="ed-visible-at">
+      </div>
+
+      <div class="card">
+        <h2>الأسئلة</h2>
+        <div class="alert alert-info" style="margin-top:0; font-size:0.85rem;">
+          الصق أسئلتك بصيغة مثل:<br>
+          <code>س1: نص السؤال<br>أ) خيار<br>ب) خيار<br>ج) خيار<br>د) خيار<br>الجواب: ب</code><br>
+          ثم اضغط «معالجة تلقائية». أو استخدم الذكاء الاصطناعي لتحويل أي نص دراسي إلى أسئلة.
+        </div>
+        <textarea id="ed-raw" placeholder="الصق الأسئلة والإجابات هنا…"></textarea>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button class="btn btn-primary" id="btn-parse">⚙️ معالجة تلقائية</button>
+          <button class="btn btn-ghost" id="btn-ai">🤖 توليد بالذكاء الاصطناعي</button>
+        </div>
+        <div class="field-row" style="margin-top:10px;">
+          <div>
+            <label for="ai-count">عدد الأسئلة المطلوب من الذكاء الاصطناعي</label>
+            <input type="number" id="ai-count" value="10" min="1" max="30">
+          </div>
+        </div>
+        <div id="parse-alert"></div>
+
+        <h3 style="margin-top:18px;">مراجعة وتعديل الأسئلة (<span id="q-count">0</span> سؤال — <span id="q-total">0</span> درجة)</h3>
+        <div id="questions-editor"></div>
+        <button class="btn btn-outline btn-sm" id="btn-add-q" style="margin-top:10px;">＋ إضافة سؤال يدوياً</button>
+      </div>
+
+      <div class="card" style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn btn-success" id="btn-save-exam" style="flex:1; min-width:200px;">💾 حفظ ونشر الاختبار</button>
+        <button class="btn btn-outline" id="btn-cancel-edit">إلغاء</button>
+      </div>
+    </div>
+
+    <!-- نتائج اختبار -->
+    <div id="screen-results" class="screen">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <h2 id="results-title">النتائج</h2>
+          <button class="btn btn-outline btn-sm" id="btn-back-dash">← عودة للقائمة</button>
+        </div>
+        <div id="results-stats" class="stats-grid"></div>
+
+        <label for="results-search" style="margin-top:16px;">🔍 بحث بالاسم أو البريد الإلكتروني</label>
+        <input type="text" id="results-search" placeholder="اكتب جزءاً من الاسم أو البريد…">
+
+        <div class="table-wrap" style="margin-top:12px;">
+          <table class="results">
+            <thead>
+              <tr>
+                <th>#</th><th>الطالب</th><th>البريد الإلكتروني</th><th>الدرجة</th><th>النسبة</th><th>بدأ</th><th>سلّم</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+        <button class="btn btn-primary" id="btn-export" style="margin-top:14px;">⬇️ تصدير إلى Excel / CSV</button>
+      </div>
+
+      <div class="card">
+        <h3>📊 الأسئلة الأكثر إجابةً بشكل خاطئ</h3>
+        <div id="wrong-stats"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>مصنع الاختبارات الذكي — لوحة المعلم</footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

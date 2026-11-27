@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الاختبار الإلكتروني</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>📝 الاختبار الإلكتروني</h1>
+    <div class="subtitle">مصنع الاختبارات الذكي</div>
+  </header>
+
+  <div class="container">
+
+    <!-- شاشة التحميل -->
+    <div id="screen-loading" class="screen active center-box">
+      <div class="card" style="text-align:center;">
+        <div class="spinner"></div>
+        <p>جارٍ تحميل الاختبار…</p>
+      </div>
+    </div>
+
+    <!-- شاشة الخطأ -->
+    <div id="screen-error" class="screen center-box">
+      <div class="card" style="text-align:center;">
+        <h2>😕 غير متاح</h2>
+        <p id="error-message">الاختبار غير موجود أو غير منشور.</p>
+      </div>
+    </div>
+
+    <!-- شاشة تسجيل الدخول للاختبار -->
+    <div id="screen-register" class="screen center-box">
+      <div class="card">
+        <h2 id="exam-title-reg">—</h2>
+        <p id="exam-info" style="color:var(--muted); font-size:0.9rem;"></p>
+        <label for="inp-name">الاسم الكامل</label>
+        <input type="text" id="inp-name" placeholder="اكتب اسمك الثلاثي" autocomplete="name">
+        <label for="inp-email">البريد الإلكتروني</label>
+        <input type="email" id="inp-email" placeholder="example@email.com" autocomplete="email" style="direction:ltr; text-align:left;">
+        <div id="reg-alert"></div>
+        <button class="btn btn-primary btn-block" id="btn-start" style="margin-top:16px;">ابدأ الاختبار ▶</button>
+      </div>
+    </div>
+
+    <!-- شاشة الاختبار -->
+    <div id="screen-exam" class="screen">
+      <div class="exam-toolbar">
+        <span class="timer" id="timer">--:--</span>
+        <span id="progress-label" style="font-size:0.9rem; color:var(--muted);"></span>
+      </div>
+      <div class="progress-bar"><div id="progress-fill" style="width:0%"></div></div>
+      <div id="questions-area"></div>
+      <div class="nav-btns hidden" id="nav-btns">
+        <button class="btn btn-outline" id="btn-prev">‹ السابق</button>
+        <button class="btn btn-primary" id="btn-next">التالي ›</button>
+      </div>
+      <button class="btn btn-success btn-block hidden" id="btn-submit" style="margin-top:16px;">✅ تسليم الاختبار</button>
+    </div>
+
+    <!-- شاشة النتيجة -->
+    <div id="screen-result" class="screen center-box">
+      <div class="card" style="text-align:center;">
+        <h2>🎉 تم تسليم اختبارك</h2>
+        <p id="result-message" style="color:var(--muted);"></p>
+        <div id="result-score"></div>
+        <div id="result-details" style="text-align:right;"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>مصنع الاختبارات الذكي — جميع النتائج تُحفظ بأمان</footer>
+
+  <script src="js/config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/student.js"></script>
+</body>
+</html>
