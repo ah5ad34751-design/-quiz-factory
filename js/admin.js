@@ -1,6 +1,14 @@
 /* لوحة تحكم المعلم */
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sb = null;
+let configMissing = false;
+try {
+  const cfgOk = typeof SUPABASE_URL === "string" && SUPABASE_URL.startsWith("https://")
+    && !SUPABASE_URL.includes("PASTE_")
+    && typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.length > 20;
+  if (cfgOk) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch (e) { }
+configMissing = !sb;
 
 const $ = (id) => document.getElementById(id);
 const screens = ["screen-auth", "screen-dashboard", "screen-editor", "screen-results"];
@@ -53,6 +61,10 @@ function setAuthMode(mode) {
 }
 
 $("btn-auth").addEventListener("click", async () => {
+  if (configMissing) {
+    showAlert("auth-alert", "⚠️ الموقع غير مربوط بقاعدة البيانات: أكمل تعبئة الملف js/config.js برابط المشروع ومفتاح anon ثم حدّث الصفحة.", "error");
+    return;
+  }
   const email = $("auth-email").value.trim();
   const password = $("auth-password").value;
   if (!email || password.length < 8) { showAlert("auth-alert", "أدخل بريداً صحيحاً وكلمة مرور من 8 أحرف على الأقل.", "error"); return; }
@@ -81,9 +93,11 @@ $("btn-logout").addEventListener("click", async () => {
   showScreen("screen-auth");
 });
 
-sb.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT") showScreen("screen-auth");
-});
+if (sb) {
+  sb.auth.onAuthStateChange((event) => {
+    if (event === "SIGNED_OUT") showScreen("screen-auth");
+  });
+}
 
 // ===== قائمة الاختبارات =====
 async function goDashboard() {
@@ -460,7 +474,11 @@ $("btn-export").addEventListener("click", () => {
 });
 
 // ===== الإقلاع =====
-sb.auth.getSession().then(({ data: { session } }) => {
-  if (session) goDashboard();
-  else showScreen("screen-auth");
-});
+if (!sb) {
+  showAlert("auth-alert", "⚠️ الموقع غير مربوط بقاعدة البيانات: أكمل تعبئة الملف js/config.js برابط المشروع ومفتاح anon ثم حدّث الصفحة.", "error");
+} else {
+  sb.auth.getSession().then(({ data: { session } }) => {
+    if (session) goDashboard();
+    else showScreen("screen-auth");
+  });
+}

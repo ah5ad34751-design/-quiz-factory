@@ -1,6 +1,20 @@
 /* صفحة الطالب: تسجيل البيانات، أداء الاختبار، النتيجة */
 
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let sb = null;
+try {
+  const cfgOk = typeof SUPABASE_URL === "string" && SUPABASE_URL.startsWith("https://")
+    && !SUPABASE_URL.includes("PASTE_")
+    && typeof SUPABASE_ANON_KEY === "string" && SUPABASE_ANON_KEY.length > 20;
+  if (cfgOk) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+} catch (e) { }
+
+if (!sb) {
+  document.getElementById("screen-loading").classList.remove("active");
+  document.getElementById("screen-error").classList.add("active");
+  document.getElementById("error-message").textContent =
+    "⚠️ الموقع غير مربوط بقاعدة البيانات بعد. يجب تعبئة الملف js/config.js برابط المشروع ومفتاح anon ثم تحديث الصفحة.";
+  throw new Error("Supabase config missing in js/config.js");
+}
 
 const state = {
   exam: null,
