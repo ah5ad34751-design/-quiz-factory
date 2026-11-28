@@ -56,7 +56,8 @@ function matchOption(line) {
   let marked = false;
   let s = line;
   if (/^[*✓✔]/.test(s)) { marked = true; s = s.slice(1).trim(); }
-  const m = s.match(/^([أ-يa-eA-E1-6ه])\s*[).\-–:：]\s*(.+)$/);
+  const m = s.match(/^[\[(]?([أ-يa-eA-E1-6ه])[\])]\s*[).\-–:：]?\s*(.+)$/) ||
+            s.match(/^([أ-يa-eA-E1-6ه])\s*[).\-–:：]\s*(.+)$/);
   if (m) {
     const idx = letterToIndex(m[1]);
     if (idx >= 0) {
@@ -74,12 +75,12 @@ function matchOption(line) {
 function matchAnswerLine(line) {
   const s = stripDiacritics(line);
   const patterns = [
-    /^(?:ال)?جواب\s*(?:الصحيح)?\s*[:：]\s*(.+)$/i,
-    /^الإجابة\s*(?:الصحيحة)?\s*[:：]\s*(.+)$/i,
-    /^الاجابة\s*(?:الصحيحة)?\s*[:：]\s*(.+)$/i,
-    /^الصحيح\s*[:：]\s*(.+)$/i,
-    /^الاجابه\s*[:：]\s*(.+)$/i,
-    /^(?:correct\s*)?answer\s*[:：]\s*(.+)$/i,
+    /^(?:ال)?جواب(?:\s*(?:الصحيح|الصحيحة))?(?:\s*هو)?\s*[:：]?\s*(.+)$/i,
+    /^الإجابة(?:\s*(?:الصحيحة|الصحيح))?(?:\s*هي)?\s*[:：]?\s*(.+)$/i,
+    /^الاجابة(?:\s*(?:الصحيحة|الصحيح))?(?:\s*هي)?\s*[:：]?\s*(.+)$/i,
+    /^الصحيح\s*[:：]?\s*(.+)$/i,
+    /^الاجابه\s*[:：]?\s*(.+)$/i,
+    /^(?:correct\s*)?answer\s*(?:is)?\s*[:：]?\s*(.+)$/i,
   ];
   for (const re of patterns) {
     const m = s.match(re);
