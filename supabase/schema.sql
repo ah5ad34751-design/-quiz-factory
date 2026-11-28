@@ -1,11 +1,18 @@
 -- ============================================================
--- مصنع الاختبارات الذكي — مخطط قاعدة البيانات + سياسات الأمان
--- انسخ هذا الملف كاملاً والصقه في: Supabase > SQL Editor > New query > Run
+-- مصنع الاختبارات الذكي — مخطط قاعدة البيانات وسياسات الأمان
+-- انسخ الملف كاملاً والصقه في: Supabase > SQL Editor > New query > Run
+-- الملف آمن لإعادة التنفيذ عدة مرات ولا يحذف أي بيانات موجودة
 -- ============================================================
+
+begin;
 
 create extension if not exists pgcrypto;
 
--- ===== جدول الاختبارات =====
+grant usage on schema public to anon, authenticated;
+
+-- ------------------------------------------------------------
+-- جدول الاختبارات
+-- ------------------------------------------------------------
 create table if not exists public.exams (
   id uuid primary key default gen_random_uuid(),
   owner uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -23,7 +30,9 @@ create table if not exists public.exams (
   created_at timestamptz not null default now()
 );
 
--- ===== جدول الأسئلة (الإجابة الصحيحة محمية ولا تُرسل للطلاب) =====
+-- ------------------------------------------------------------
+-- جدول الأسئلة (الإجابة الصحيحة محمية ولا تُرسل للطلاب)
+-- ------------------------------------------------------------
 create table if not exists public.questions (
   id uuid primary key default gen_random_uuid(),
   exam_id uuid not null references public.exams(id) on delete cascade,
@@ -34,7 +43,9 @@ create table if not exists public.questions (
   points numeric not null default 1 check (points > 0)
 );
 
--- ===== جدول المحاولات (الطلاب ونتائجهم) =====
+-- ------------------------------------------------------------
+-- جدول المحاولات (الطلاب ونتائجهم)
+-- ------------------------------------------------------------
 create table if not exists public.attempts (
   id uuid primary key default gen_random_uuid(),
   exam_id uuid not null references public.exams(id) on delete cascade,
@@ -52,9 +63,35 @@ create index if not exists idx_questions_exam on public.questions (exam_id, posi
 create index if not exists idx_attempts_exam on public.attempts (exam_id);
 create index if not exists idx_attempts_email on public.attempts (lower(student_email));
 
--- ============================================================
+-- ------------------------------------------------------------
+-- صلاحيات التنفيذ الأساسية (RLS هي طبقة الحماية الفعلية)
+-- ------------------------------------------------------------
+grant select, insert, update, delete on public.exams, public.questions, public.attempts to authenticated;
+grant select on public.exams to anon;
+
+-- ------------------------------------------------------------
+-- أوصاف عربية للجداول والأعمدة تظهر في لوحة Supabase
+-- ------------------------------------------------------------
+comment on table public.exams is 'الاختبارات التي ينشئها المعلم';
+comment on table public.questions is 'أسئلة كل اختبار مع الخيارات والإجابة الصحيحة';
+comment on table public.attempts is 'محاولات الطلاب ونتائجهم';
+comment on column public.exams.owner is 'المعلم مالك الاختبار';
+comment on column public.exams.code is 'الكود المستخدم في رابط الطلاب';
+comment on column public.exams.class_name is 'الفصل المستهدف، والفراغ يعني مفتوح للجميع';
+comment on column public.exams.duration_minutes is 'مدة الاختبار بالدقائق';
+comment on column public.exams.results_visible_at is 'موعد ظهور النتيجة للطلاب، والفراغ يعني فوراً بعد التسليم';
+comment on column public.exams.is_published is 'منشور ويظهر للطلاب';
+comment on column public.exams.is_open is 'مفتوح لاستقبال محاولات جديدة';
+comment on column public.questions.correct_index is 'رقم الخيار الصحيح ويبدأ من صفر';
+comment on column public.questions.points is 'درجة السؤال';
+comment on column public.attempts.student_name is 'اسم الطالب';
+comment on column public.attempts.student_email is 'البريد الإلكتروني للطالب';
+comment on column public.attempts.answers is 'إجابات الطالب بصيغة معرف السؤال ورقم الخيار';
+comment on column public.attempts.percentage is 'النسبة المئوية للدرجة';
+
+-- ------------------------------------------------------------
 -- تفعيل حماية RLS على كل الجداول
--- ============================================================
+-- ------------------------------------------------------------
 alter table public.exams enable row level security;
 alter table public.questions enable row level security;
 alter table public.attempts enable row level security;
@@ -86,13 +123,12 @@ create policy "attempts_owner_all" on public.attempts
   using (exists (select 1 from public.exams e where e.id = exam_id and e.owner = auth.uid()))
   with check (exists (select 1 from public.exams e where e.id = exam_id and e.owner = auth.uid()));
 
--- الزوار: لا يمكنهم قراءة أي محاولة مباشرة (النتائج تُجلب عبر دالة محمية فقط)
+-- الزوار: لا يقرأون أي محاولة مباشرة، والنتائج تُجلب عبر دوال محمية فقط
 
--- ============================================================
--- عرض عام للأسئلة بدون الإجابة الصحيحة (لعرضها للطالب)
--- ============================================================
-drop view if exists public.public_questions;
-create view public.public_questions as
+-- ------------------------------------------------------------
+-- عرض عام للأسئلة بدون الإجابة الصحيحة (للطلاب)
+-- ------------------------------------------------------------
+create or replace view public.public_questions as
 select q.id, q.exam_id, q.position, q.text, q.options, q.points
 from public.questions q
 join public.exams e on e.id = q.exam_id
@@ -101,9 +137,9 @@ where e.is_published;
 grant select on public.public_questions to anon, authenticated;
 revoke all on public.questions from anon;
 
--- ============================================================
--- دالة بدء محاولة (تتحقق من النشر والإغلاق ومنع التكرار)
--- ============================================================
+-- ------------------------------------------------------------
+-- دالة بدء محاولة: تتحقق من النشر والإغلاق وتمنع تكرار البريد
+-- ------------------------------------------------------------
 create or replace function public.start_attempt(p_exam_id uuid, p_name text, p_email text)
 returns jsonb
 language plpgsql
@@ -115,6 +151,7 @@ declare
   v_existing public.attempts%rowtype;
   v_new public.attempts%rowtype;
 begin
+  -- exam must exist and be published
   select * into v_exam from public.exams where id = p_exam_id and is_published;
   if not found then
     raise exception 'EXAM_NOT_FOUND';
@@ -123,6 +160,7 @@ begin
     raise exception 'EXAM_CLOSED';
   end if;
 
+  -- duplicate email guard: resume unsubmitted attempt, delete stale one
   if v_exam.prevent_repeat_email then
     select * into v_existing from public.attempts
     where exam_id = p_exam_id and lower(student_email) = lower(p_email)
@@ -131,7 +169,6 @@ begin
       if v_existing.submitted_at is not null then
         raise exception 'DUPLICATE_EMAIL';
       end if;
-      -- محاولة قديمة غير مسلّمة تجاوزت مدتها بكثير: تُحذف ويُسمح ببداية جديدة
       if v_existing.started_at < now() - ((v_exam.duration_minutes + 15) * interval '1 minute') then
         delete from public.attempts where id = v_existing.id;
       else
@@ -147,9 +184,9 @@ begin
   return jsonb_build_object('attempt_id', v_new.id, 'started_at', v_new.started_at);
 end $$;
 
--- ============================================================
--- دالة تسليم المحاولة: التصحيح يتم داخل الخادم (لا يمكن التلاعب)
--- ============================================================
+-- ------------------------------------------------------------
+-- دالة تسليم المحاولة: التصحيح يتم داخل الخادم ولا يمكن التلاعب به
+-- ------------------------------------------------------------
 create or replace function public.submit_attempt(p_attempt_id uuid, p_answers jsonb)
 returns jsonb
 language plpgsql
@@ -173,10 +210,13 @@ begin
   end if;
 
   select * into v_exam from public.exams where id = v_attempt.exam_id;
+
+  -- time limit with 15 minutes grace
   if v_exam.duration_minutes > 0 and now() > v_attempt.started_at + ((v_exam.duration_minutes + 15) * interval '1 minute') then
     raise exception 'EXPIRED';
   end if;
 
+  -- server-side grading: never trust the client
   for v_q in select id, correct_index, points from public.questions where exam_id = v_attempt.exam_id
   loop
     v_total := v_total + v_q.points;
@@ -197,9 +237,9 @@ begin
   return jsonb_build_object('score', v_score, 'total', v_total);
 end $$;
 
--- ============================================================
--- دالة نتيجة الطالب (تحترم موعد ظهور النتيجة وإظهار الإجابات)
--- ============================================================
+-- ------------------------------------------------------------
+-- دالة نتيجة الطالب: تحترم موعد ظهور النتيجة وإظهار الإجابات
+-- ------------------------------------------------------------
 create or replace function public.get_my_result(p_exam_id uuid, p_email text)
 returns jsonb
 language sql
@@ -237,6 +277,12 @@ as $$
     and (e.results_visible_at is null or e.results_visible_at <= now());
 $$;
 
+comment on function public.start_attempt(uuid, text, text) is 'بدء محاولة طالب: يتحقق من النشر والإغلاق ويمنع تكرار البريد';
+comment on function public.submit_attempt(uuid, jsonb) is 'تسليم المحاولة مع التصحيح التلقائي داخل الخادم';
+comment on function public.get_my_result(uuid, text) is 'نتيجة الطالب مع احترام موعد الظهور وإظهار الإجابات';
+
 grant execute on function public.start_attempt(uuid, text, text) to anon, authenticated;
 grant execute on function public.submit_attempt(uuid, jsonb) to anon, authenticated;
 grant execute on function public.get_my_result(uuid, text) to anon, authenticated;
+
+commit;
