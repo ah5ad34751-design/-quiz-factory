@@ -76,8 +76,18 @@ $("btn-auth").addEventListener("click", async () => {
   $("btn-auth").disabled = false;
   $("btn-auth").textContent = authMode === "login" ? "دخول" : "إنشاء الحساب";
   if (error) {
-    showAlert("auth-alert", (error.message || "").includes("Invalid login")
-      ? "بيانات الدخول غير صحيحة." : (error.message || "حدث خطأ."), "error");
+    const em = error.message || "";
+    if (em.includes("Invalid login")) {
+      showAlert("auth-alert", "بيانات الدخول غير صحيحة. تأكد من البريد وكلمة المرور، وإن كنت لم تنشئ الحساب بعد فاستخدم تبويب «إنشاء حساب (أول مرة)».", "error");
+    } else if (em.includes("not confirmed") || em.includes("not_confirmed") || em.includes("not verified")) {
+      showAlert("auth-alert", "📮 بريدك غير مؤكد بعد: افتح بريدك الإلكتروني وابحث عن رسالة من Supabase واضغط رابط Confirm (تحقق من البريد المزعج أيضاً). إن لم تصلك رسالة، أخبر المطور لتعطيل تأكيد البريد.", "error");
+    } else if (em.includes("already registered")) {
+      showAlert("auth-alert", "هذا البريد مسجل مسبقاً — استخدم تبويب «تسجيل الدخول».", "error");
+    } else if (em.includes("Password should be")) {
+      showAlert("auth-alert", "كلمة المرور قصيرة جداً — يجب 8 أحرف على الأقل.", "error");
+    } else {
+      showAlert("auth-alert", em, "error");
+    }
     return;
   }
   if (authMode === "signup") {
