@@ -5,4 +5,4 @@
  * مفتاح الذكاء الاصطناعي لا يُكتب هنا أبداً — يُخزَّن في إعدادات Supabase.
  */
 const SUPABASE_URL = "https://nmagnztjdkilqnvzkmoo.supabase.co";        // مثال: https://xxxx.supabase.co
-const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY_HERE"; // مفتاح anon من: Settings > API
+const SUPABASE_ANON_KEY = "sb_publishable__q-OKT3Uww7WHEvigTE5yg_ZG7sKJJ7"; // مفتاح anon من: Settings > API
