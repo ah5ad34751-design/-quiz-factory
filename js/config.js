@@ -4,5 +4,5 @@
  * هذان المفتاحان عامّان بطبيعتهما (anon) والحماية الحقيقية تتم عبر سياسات RLS في قاعدة البيانات.
  * مفتاح الذكاء الاصطناعي لا يُكتب هنا أبداً — يُخزَّن في إعدادات Supabase.
  */
-const SUPABASE_URL = "PASTE_SUPABASE_URL_HERE";        // مثال: https://xxxx.supabase.co
+const SUPABASE_URL = "https://nmagnztjdkilqnvzkmoo.supabase.co";        // مثال: https://xxxx.supabase.co
 const SUPABASE_ANON_KEY = "PASTE_SUPABASE_ANON_KEY_HERE"; // مفتاح anon من: Settings > API
