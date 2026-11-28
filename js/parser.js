@@ -129,28 +129,40 @@ function parseQuestions(raw) {
         correct = 0;
       }
       questions.push({ text: current.text, options: options, correct_index: correct });
-    } else {
-      warnings.push(`تم تجاهل سطراً يبدو أنه سؤال بلا خيارات كافية: «${current.text.slice(0, 40)}…»`);
+    } else if (/[?؟]\s*$/.test(current.text) || indexes.length === 1) {
+      warnings.push(`تم تجاهل سؤالاً بلا خيارات كافية: «${current.text.slice(0, 40)}…»`);
     }
     current = null;
   }
 
   for (const rawLine of lines) {
-    const line = normalizeLine(rawLine);
+    let line = normalizeLine(rawLine);
+    if (!line) continue;
+
+    // وسم الإجابة الصحيحة في نهاية السطر مثل: (صحيح) أو (الإجابة الصحيحة)
+    let lineMarked = false;
+    const marker = line.match(/\(\s*(?:صحيح|صحيحة|صح|الجواب الصحيح|الإجابة الصحيحة|الجواب الصحيحة|✓|✔)\s*\)\s*$/);
+    if (marker) {
+      lineMarked = true;
+      line = line.replace(/\(\s*(?:صحيح|صحيحة|صح|الجواب الصحيح|الإجابة الصحيحة|الجواب الصحيحة|✓|✔)\s*\)\s*$/, "").trim();
+    }
+
+    // إزالة رموز التعداد في بداية السطر مثل: - أو • أو ▪
+    line = line.replace(/^[-•–▪◦·*]\s+/, "");
     if (!line) continue;
 
     const ans = matchAnswerLine(line);
     if (ans >= 0 && current) {
-      current.correct = ans;
+      if (current.correct < 0) current.correct = ans;
       continue;
     }
 
     if (current) {
       const opt = matchOption(line);
-      const looksLikeQuestion = /[?؟]\s*$/.test(line);
+      const looksLikeQuestion = /[?؟:：]\s*$/.test(line);
       if (opt && !looksLikeQuestion) {
         current.options.set(opt.index, opt.text);
-        if (opt.marked) current.correct = opt.index;
+        if (opt.marked || lineMarked) current.correct = opt.index;
         continue;
       }
       const qStart = matchQuestionStart(line);
@@ -159,14 +171,14 @@ function parseQuestions(raw) {
         current = { text: qStart, options: new Map(), correct: -1 };
         continue;
       }
+      if (looksLikeQuestion || current.options.size >= 2) {
+        flush();
+        current = { text: line, options: new Map(), correct: -1 };
+        continue;
+      }
       current.text += "\n" + line;
     } else {
-      const qStart = matchQuestionStart(line);
-      if (qStart !== null) {
-        current = { text: qStart, options: new Map(), correct: -1 };
-      } else {
-        current = { text: line, options: new Map(), correct: -1 };
-      }
+      current = { text: line, options: new Map(), correct: -1 };
     }
   }
   flush();
